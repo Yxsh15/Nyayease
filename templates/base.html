@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}NyayEase - Legal AI Assistant{% endblock %}</title>
+    
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-shadow { box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .loader {
+            border-top-color: #3498db;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen" data-logged-in="{{ 'true' if current_user and current_user.is_authenticated else 'false' }}" data-username="{{ current_user.username if current_user and current_user.is_authenticated else '' }}">
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-2xl font-bold text-indigo-600">
+                        ⚖️ NyayEase
+                    </a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/chat" class="text-gray-600 hover:text-indigo-600">Chat</a>
+                    <a href="/scenarios" class="text-gray-600 hover:text-indigo-600">Scenarios</a>
+                    <a href="/documents" class="text-gray-600 hover:text-indigo-600">Documents</a>
+                    <span id="loggedInUserDisplay" class="text-gray-600 hidden"></span>
+                    <button id="registerButton" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">
+                        Register
+                    </button>
+                    <button id="loginLogoutButton" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+                        Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-gray-800 text-white py-8 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p>&copy; 2025 NyayEase - Empowering Legal Literacy through GenAI</p>
+                <p class="text-gray-400 mt-2">Made with ❤️ by Dynamic Dinos</p>
+            </div>
+        </div>
+    </footer>
+
+    {% block extra_scripts %}{% endblock %}
+
+<!-- Login Modal -->
+<div id="loginModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+        <h2 class="text-2xl font-bold mb-6 text-gray-800">Login to NyayEase</h2>
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                <input type="text" id="username" name="username" required
+                       class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+            </div>
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="password" name="password" required
+                       class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+            </div>
+            <div id="loginError" class="text-red-500 text-sm hidden"></div>
+            <div class="flex justify-end space-x-3">
+                <button type="button" id="cancelLogin"
+                        class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    Cancel
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-indigo-600 border border-transparent rounded-md shadow-sm text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    Login
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Register Modal -->
+<div id="registerModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+        <h2 class="text-2xl font-bold mb-6 text-gray-800">Register for NyayEase</h2>
+        <form id="registerForm" class="space-y-4">
+            <div>
+                <label for="registerUsername" class="block text-sm font-medium text-gray-700">Username</label>
+                <input type="text" id="registerUsername" name="username" required
+                       class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+            </div>
+            <div>
+                <label for="registerEmail" class="block text-sm font-medium text-gray-700">Email</label>
+                <input type="email" id="registerEmail" name="email" required
+                       class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+            </div>
+            <div>
+                <label for="registerPassword" class="block text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="registerPassword" name="password" required
+                       class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+            </div>
+            <div>
+                <label for="registerPreferredLanguage" class="block text-sm font-medium text-gray-700">Preferred Language</label>
+                <select id="registerPreferredLanguage" name="preferred_language"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                    <option value="en">English</option>
+                    <option value="hi">Hindi</option>
+                    <option value="mr">Marathi</option>
+                </select>
+            </div>
+            <div id="registerError" class="text-red-500 text-sm hidden"></div>
+            <div class="flex justify-end space-x-3">
+                <button type="button" id="cancelRegister"
+                        class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    Cancel
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-indigo-600 border border-transparent rounded-md shadow-sm text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    Register
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Upload Modal -->
+<div id="uploadModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+        <div id="uploadSpinner" class="hidden">
+            <div class="flex justify-center items-center">
+                <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-32 w-32"></div>
+            </div>
+            <p class="text-center mt-4">Uploading and processing your document... Please wait.</p>
+        </div>
+        <div id="uploadFormContainer">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800">Upload Document</h2>
+            <form id="uploadForm" class="space-y-4" enctype="multipart/form-data">
+                <div>
+                    <label for="documentFile" class="block text-sm font-medium text-gray-700">Select Document</label>
+                    <input type="file" id="documentFile" name="file" required
+                           class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                </div>
+                <div>
+                    <label for="uploadLanguage" class="block text-sm font-medium text-gray-700">Language</label>
+                    <select id="uploadLanguage" name="language"
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                        <option value="mr">Marathi</option>
+                    </select>
+                </div>
+                <div id="uploadError" class="text-red-500 text-sm hidden"></div>
+                <div id="uploadSuccess" class="text-green-600 text-sm hidden"></div>
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancelUpload"
+                            class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        Cancel
+                    </button>
+                    <button type="submit" id="uploadSubmitButton"
+                            class="px-4 py-2 bg-indigo-600 border border-transparent rounded-md shadow-sm text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        Upload
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Document Details Modal -->
+<div id="documentDetailsModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+        <h2 id="documentDetailsTitle" class="text-2xl font-bold mb-4 text-gray-800">Document Details</h2>
+        <div id="documentDetailsContent" class="prose max-w-none">
+            <!-- Document details will be loaded here -->
+        </div>
+        <div class="flex justify-end space-x-3 mt-6">
+            <button type="button" id="closeDocumentDetails"
+                    class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteConfirmationModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden flex items-center justify-center z-50">
+    <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+        <h2 class="text-2xl font-bold mb-4 text-gray-800">Confirm Deletion</h2>
+        <p id="deleteConfirmationMessage" class="text-gray-600 mb-6">Are you sure you want to delete this document? This action cannot be undone.</p>
+        <div class="flex justify-end space-x-3">
+            <button type="button" id="cancelDelete"
+                    class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                Cancel
+            </button>
+            <button type="button" id="confirmDelete"
+                    class="px-4 py-2 bg-red-600 border border-transparent rounded-md shadow-sm text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" id="chatDocumentId" value="">
+
+<script>
+// Make text safe to place inside innerHTML or an attribute
+function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+}
+
+// Global authentication utilities - Load on every page
+window.authUtils = {
+    // Check if user is logged in based on token and server state
+    isLoggedIn: function() {
+        const hasToken = !!localStorage.getItem('access_token');
+        const serverState = document.body.dataset.loggedIn === 'true';
+        return hasToken || serverState;
+    },
+    
+    // Get current username from server or localStorage
+    getUsername: function() {
+        return document.body.dataset.username || localStorage.getItem('username') || '';
+    },
+    
+    // Set login state
+    setLoginState: function(username, token) {
+        localStorage.setItem('access_token', token);
+        localStorage.setItem('username', username);
+        document.body.dataset.loggedIn = 'true';
+        document.body.dataset.username = username;
+        this.updateAuthUI();
+    },
+    
+    // Clear login state
+    clearLoginState: function() {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('username');
+        document.body.dataset.loggedIn = 'false';
+        document.body.dataset.username = '';
+        this.updateAuthUI();
+    },
+    
+    // Update UI based on authentication status
+    updateAuthUI: function() {
+        const loginLogoutButton = document.getElementById('loginLogoutButton');
+        const registerButton = document.getElementById('registerButton');
+        const loggedInUserDisplay = document.getElementById('loggedInUserDisplay');
+        
+        if (!loginLogoutButton || !registerButton || !loggedInUserDisplay) {
+            return; // Elements not found on this page
+        }
+
+        const isLoggedIn = this.isLoggedIn();
+        const username = this.getUsername();
+
+        if (isLoggedIn && username) {
+            loggedInUserDisplay.textContent = `Logged in as ${username}`;
+            loggedInUserDisplay.classList.remove('hidden');
+            loginLogoutButton.textContent = 'Logout';
+            loginLogoutButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+            loginLogoutButton.classList.add('bg-red-600', 'hover:bg-red-700');
+            registerButton.classList.add('hidden');
+        } else {
+            loggedInUserDisplay.classList.add('hidden');
+            loginLogoutButton.textContent = 'Login';
+            loginLogoutButton.classList.remove('bg-red-600', 'hover:bg-red-700');
+            loginLogoutButton.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+            registerButton.classList.remove('hidden');
+        }
+    },
+    
+    // Verify token with server
+    verifyToken: async function() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            this.clearLoginState();
+            return false;
+        }
+        
+        try {
+            const response = await fetch('/api/v1/auth/profile', {
+                method: 'GET',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (response.ok) {
+                const userData = await response.json();
+                this.setLoginState(userData.username, token);
+                return true;
+            } else {
+                this.clearLoginState();
+                return false;
+            }
+        } catch (error) {
+            console.error('Token verification failed:', error);
+            this.clearLoginState();
+            return false;
+        }
+    }
+};
+
+// Initialize authentication on page load
+document.addEventListener('DOMContentLoaded', async function() {
+    // Verify token on page load
+    await window.authUtils.verifyToken();
+    
+    // Update UI
+    window.authUtils.updateAuthUI();
+    
+    // Setup event listeners for login/logout/register
+    setupAuthEventListeners();
+});
+
+function setupAuthEventListeners() {
+    const loginLogoutButton = document.getElementById('loginLogoutButton');
+    const registerButton = document.getElementById('registerButton');
+    
+    if (loginLogoutButton) {
+        loginLogoutButton.addEventListener('click', function() {
+            if (window.authUtils.isLoggedIn()) {
+                handleLogout();
+            } else {
+                handleLogin();
+            }
+        });
+    }
+    
+    if (registerButton) {
+        registerButton.addEventListener('click', handleRegisterClick);
+    }
+    
+    setupModalEventListeners();
+}
+
+function handleLogin() {
+    const loginModal = document.getElementById('loginModal');
+    const usernameInput = document.getElementById('username');
+    
+    if (loginModal) {
+        loginModal.classList.remove('hidden');
+        loginModal.classList.add('flex');
+        if (usernameInput) usernameInput.focus();
+    }
+}
+
+function handleLogout() {
+    window.authUtils.clearLoginState();
+    
+    // Show logout message if there's a way to display it
+    const messageContainer = document.getElementById('chatMessages');
+    if (messageContainer && typeof addMessageToChat === 'function') {
+        addMessageToChat("You have been logged out. Your queries will no longer be saved.", 'ai');
+    }
+}
+
+function handleRegisterClick() {
+    const registerModal = document.getElementById('registerModal');
+    const registerUsernameInput = document.getElementById('registerUsername');
+    
+    if (registerModal) {
+        registerModal.classList.remove('hidden');
+        registerModal.classList.add('flex');
+        if (registerUsernameInput) registerUsernameInput.focus();
+    }
+}
+
+function setupModalEventListeners() {
+    // Login Modal
+    const loginModal = document.getElementById('loginModal');
+    const loginForm = document.getElementById('loginForm');
+    const cancelLogin = document.getElementById('cancelLogin');
+    const loginError = document.getElementById('loginError');
+
+    if (cancelLogin) {
+        cancelLogin.addEventListener('click', () => {
+            loginModal.classList.add('hidden');
+            loginModal.classList.remove('flex');
+            if (loginError) loginError.classList.add('hidden');
+            if (loginForm) loginForm.reset();
+        });
+    }
+
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (loginError) loginError.classList.add('hidden');
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            const formData = new URLSearchParams();
+            formData.append('username', username);
+            formData.append('password', password);
+
+            try {
+                const res = await fetch('/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData.toString(),
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    window.authUtils.setLoginState(username, data.access_token);
+                    
+                    loginModal.classList.add('hidden');
+                    loginModal.classList.remove('flex');
+                    loginForm.reset();
+                    
+                    // Show success message if on chat page
+                    const messageContainer = document.getElementById('chatMessages');
+                    if (messageContainer && typeof addMessageToChat === 'function') {
+                        addMessageToChat("You are now logged in. Your queries will be saved to your history.", 'ai');
+                    }
+                } else {
+                    const errorData = await res.json();
+                    if (loginError) {
+                        loginError.textContent = errorData.detail || 'Login failed. Please check your credentials.';
+                        loginError.classList.remove('hidden');
+                    }
+                }
+            } catch (err) {
+                if (loginError) {
+                    loginError.textContent = 'Could not connect to the server. Please try again later.';
+                    loginError.classList.remove('hidden');
+                }
+                console.error(err);
+            }
+        });
+    }
+
+    // Register Modal
+    const registerModal = document.getElementById('registerModal');
+    const registerForm = document.getElementById('registerForm');
+    const cancelRegister = document.getElementById('cancelRegister');
+    const registerError = document.getElementById('registerError');
+
+    if (cancelRegister) {
+        cancelRegister.addEventListener('click', () => {
+            registerModal.classList.add('hidden');
+            registerModal.classList.remove('flex');
+            if (registerError) registerError.classList.add('hidden');
+            if (registerForm) registerForm.reset();
+        });
+    }
+
+    if (registerForm) {
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (registerError) registerError.classList.add('hidden');
+
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const preferred_language = document.getElementById('registerPreferredLanguage').value;
+
+            try {
+                const res = await fetch('/api/v1/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        email: email,
+                        password: password,
+                        preferred_language: preferred_language
+                    }),
+                });
+
+                if (res.ok) {
+                    registerModal.classList.add('hidden');
+                    registerModal.classList.remove('flex');
+                    registerForm.reset();
+                    
+                    // Show success message and open login modal
+                    alert('Registration successful! Please log in with your new account.');
+                    handleLogin();
+                } else {
+                    const errorData = await res.json();
+                    if (registerError) {
+                        registerError.textContent = errorData.detail || 'Registration failed. Please try again.';
+                        registerError.classList.remove('hidden');
+                    }
+                }
+            } catch (err) {
+                if (registerError) {
+                    registerError.textContent = 'Could not connect to the server. Please try again later.';
+                    registerError.classList.remove('hidden');
+                }
+                console.error(err);
+            }
+        });
+    }
+
+    // Upload Modal (if exists)
+    setupUploadModal();
+    
+    // Document Details Modal (if exists)
+    setupDocumentDetailsModal();
+}
+
+function setupUploadModal() {
+    const uploadModal = document.getElementById('uploadModal');
+    const uploadForm = document.getElementById('uploadForm');
+    const cancelUpload = document.getElementById('cancelUpload');
+    const uploadError = document.getElementById('uploadError');
+    const uploadSuccess = document.getElementById('uploadSuccess');
+    const uploadSpinner = document.getElementById('uploadSpinner');
+    const uploadFormContainer = document.getElementById('uploadFormContainer');
+    const uploadSubmitButton = document.getElementById('uploadSubmitButton');
+
+    if (cancelUpload) {
+        cancelUpload.addEventListener('click', () => {
+            uploadModal.classList.add('hidden');
+            uploadModal.classList.remove('flex');
+            if (uploadError) uploadError.classList.add('hidden');
+            if (uploadSuccess) uploadSuccess.classList.add('hidden');
+            if (uploadForm) uploadForm.reset();
+            uploadSpinner.classList.add('hidden');
+            uploadFormContainer.classList.remove('hidden');
+        });
+    }
+
+    if (uploadForm) {
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (uploadError) uploadError.classList.add('hidden');
+            if (uploadSuccess) uploadSuccess.classList.add('hidden');
+
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                if (uploadError) {
+                    uploadError.textContent = 'You must be logged in to upload documents.';
+                    uploadError.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const file = document.getElementById('documentFile').files[0];
+            const language = document.getElementById('uploadLanguage').value;
+
+            if (!file) {
+                if (uploadError) {
+                    uploadError.textContent = 'Please select a file to upload.';
+                    uploadError.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('language', language);
+
+            // Show spinner and disable button
+            uploadSpinner.classList.remove('hidden');
+            uploadFormContainer.classList.add('hidden');
+            uploadSubmitButton.disabled = true;
+
+            try {
+                const res = await fetch('/api/v1/documents/upload', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                    },
+                    body: formData,
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    if (uploadSuccess) {
+                        uploadSuccess.textContent = `Document "${data.filename}" uploaded and analyzed successfully!`;
+                        uploadSuccess.classList.remove('hidden');
+                    }
+                    uploadForm.reset();
+                    
+                    // Refresh documents list if function exists
+                    if (typeof fetchDocuments === 'function') {
+                        fetchDocuments();
+                    }
+                    setTimeout(() => {
+                        uploadModal.classList.add('hidden');
+                        uploadModal.classList.remove('flex');
+                        uploadSpinner.classList.add('hidden');
+                        uploadFormContainer.classList.remove('hidden');
+                    }, 2000); // Keep success message for 2 seconds
+                } else {
+                    const errorData = await res.json();
+                    if (uploadError) {
+                        uploadError.textContent = errorData.detail || 'Failed to upload document.';
+                        uploadError.classList.remove('hidden');
+                    }
+                    uploadSpinner.classList.add('hidden');
+                    uploadFormContainer.classList.remove('hidden');
+                }
+            } catch (err) {
+                if (uploadError) {
+                    uploadError.textContent = 'Could not connect to the server to upload document.';
+                    uploadError.classList.remove('hidden');
+                }
+                uploadSpinner.classList.add('hidden');
+                uploadFormContainer.classList.remove('hidden');
+                console.error('Error uploading document:', err);
+            } finally {
+                uploadSubmitButton.disabled = false;
+            }
+        });
+    }
+}
+
+function setupDocumentDetailsModal() {
+    const documentDetailsModal = document.getElementById('documentDetailsModal');
+    const closeDocumentDetails = document.getElementById('closeDocumentDetails');
+
+    if (closeDocumentDetails) {
+        closeDocumentDetails.addEventListener('click', () => {
+            documentDetailsModal.classList.add('hidden');
+            documentDetailsModal.classList.remove('flex');
+        });
+    }
+}
+</script>
+</body>
+</html>
