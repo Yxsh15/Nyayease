@@ -1,4 +1,5 @@
-# NyayEase - Legal AI Assistant ( This Project is now dated, was orginally created in August 2025. It just showcase my earlier learning about RAG)
+# NyayEase - Legal AI Assistant 
+(This Project is now dated, was orginally created in August 2025. It just showcase my earlier learning about RAG)
 
 ## Project Title
 NyayEase - Legal AI Assistant
